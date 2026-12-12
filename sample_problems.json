@@ -1,0 +1,44 @@
+[
+  {
+    "title": "Lantern Reset Plans (draft)",
+    "statement": "A row of lantern controllers reports a signed load adjustment for each position. Place a cut between two neighboring controllers to split the row into two nonempty parts. Minimize the absolute difference between the sums of the two parts.",
+    "input_format": "The first line contains n, the length of the array. The second line contains n signed integers a_1, ..., a_n in their original order.",
+    "output_format": "Print the cut index (the number of controllers in the left part), then the minimum absolute difference.",
+    "constraints": "All input values are integers.",
+    "sample_input": "5\n4 -1 2 6 -3",
+    "sample_output": "2 0",
+    "sample_explanation": "The draft claims a cut after controller 2 gives two parts with the same total load adjustment.",
+    "intended_algorithm": "Use prefix sums to evaluate the load difference at each cut in one pass after computing the total.",
+    "reference_solution": "",
+    "editorial": "Use prefix sums to try the available cuts. Take the best answer.",
+    "test_coverage": "Only the sample and short random arrays are described. No maximum input size or stress testing is covered."
+  },
+  {
+    "title": "Lantern Reset Plans",
+    "statement": "A row of lantern controllers reports a signed load adjustment for each position. Place a cut between two neighboring controllers to split the row into two nonempty parts. Minimize the absolute difference between the sums of the two parts. If multiple cuts attain the same minimum, choose the smallest cut index.",
+    "input_format": "The first line contains an integer n, the length of the array. The second line contains n signed integers a_1, ..., a_n in their original order.",
+    "output_format": "Print two integers c and d. Here c is the number of controllers in the left part and d is the minimum absolute difference. If there is a tie, print the smallest such c.",
+    "constraints": "2 <= n <= 200000\n-10^9 <= a_i <= 10^9 for every 1 <= i <= n.",
+    "sample_input": "5\n4 -1 2 6 -3",
+    "sample_output": "1 0",
+    "sample_explanation": "Cutting after the first entry gives sums 4 and 4. The difference of zero is the smallest possible.",
+    "intended_algorithm": "Compute the total and scan the array once with a running prefix sum to evaluate each legal cut.",
+    "reference_solution": "",
+    "editorial": "Compute the sum S of the array. Initialize the prefix sum P to zero and scan the array from left to right, stopping after position n - 1. After adding a_i to P, compute abs(2 * P - S). Initialize the best difference from the first legal cut. Update the stored index only when the new difference is strictly smaller. Use 64-bit arithmetic for the sum and intermediate difference.\n\nFor every legal cut, P and S - P are exactly the sums of its two parts, so the computed difference is exact. The scan visits each legal cut in increasing index order. Keeping the first cut with the minimum difference returns the required index even in a tie.\n\nTime complexity is O(n) because summing and evaluating all cuts each take one pass. Auxiliary space complexity is O(1) because the scan uses a fixed number of counters beyond the stored input array.",
+    "test_coverage": "Includes minimum input size n = 2 and maximum input size n = 200000. Includes duplicate values creating tied cuts. Includes zero values, mixed-sign arrays, and all-negative arrays. Includes sorted input and reverse-sorted input. Includes an overflow stress test with 200000 copies of 10^9 and small random cases checked by direct enumeration."
+  },
+  {
+    "title": "Relay Freeze Windows",
+    "statement": "A relay must process n queued telemetry batches in their original order. Split the queue into at most k nonempty contiguous blocks. Each block is assigned to one relay window, and its processing time is the sum of the durations of its batches. Find the smallest possible value of the maximum block processing time.",
+    "input_format": "The first line contains n and k. The second line contains the array of batch durations a_1, ..., a_n.",
+    "output_format": "Print one integer: the minimum possible maximum block processing time.",
+    "constraints": "1 <= n <= 200000\n1 <= k <= n\n0 <= a_i <= 10^9 for every 1 <= i <= n.",
+    "sample_input": "7 3\n5 1 4 2 6 3 2",
+    "sample_output": "10",
+    "sample_explanation": "The blocks [5, 1, 4], [2, 6], and [3, 2] take 10, 8, and 5 units. With a limit of 9 the longest feasible prefixes are [5, 1], [4, 2], [6, 3], and [2], so even the greedy minimum needs four blocks. Thus no limit of 9 or less can work.",
+    "intended_algorithm": "Binary search on the answer and use a greedy feasibility scan of the array for each candidate limit.",
+    "reference_solution": "",
+    "editorial": "Run a binary search on the candidate limit from the maximum duration through the sum S of all durations, inclusive. For each limit, use a greedy scan of the array to build the longest block that fits before starting the next one. Initialize the block count to one and the running sum to zero. At the midpoint, move the upper bound down when at most k blocks suffice. Otherwise move the lower bound to midpoint + 1. Use 64-bit integers for the search bounds and sums.\n\nCorrectness follows by induction on the number of blocks. After one block the greedy endpoint is at least as far as any other feasible first endpoint, because the greedy first block is the longest one that fits. Suppose the greedy endpoint after j blocks reaches at least as far as a comparison partition. Any remaining suffix of that partition's next block still fits because all durations are nonnegative, so the next greedy block also reaches at least as far. Hence the greedy scan uses the minimum possible number of blocks. Increasing the limit preserves feasibility, so binary search finds the smallest feasible limit.\n\nTime complexity is O(n log(S + 2)) because each candidate takes one scan and binary search halves the candidate interval. Auxiliary space complexity is O(1) because the scan uses a fixed number of counters beyond the stored array.",
+    "test_coverage": "Includes minimum input size n = 1 and maximum input size n = 200000. Includes duplicate values and all-zero values. Includes sorted input and reverse-sorted input. Tests both k boundaries, k = 1 and k = n. Includes an overflow and performance stress test with all durations equal to 10^9."
+  }
+]
