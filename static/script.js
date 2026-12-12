@@ -15,58 +15,6 @@ const categories = {
   test_coverage: "Test coverage",
 };
 
-// Fixed fixtures are available only with the explicit development flag.
-const mockMode = new URLSearchParams(window.location.search).get("mock") === "1";
-const mockSample = {
-  title: "Balanced Prefixes",
-  statement: "Given a sequence of n integers, count its non-empty prefixes whose elements sum to zero.",
-  input_format: "The first line contains n. The second line contains n integers a₁ through aₙ.",
-  output_format: "Print the number of non-empty prefixes with sum zero.",
-  constraints: "1 ≤ n ≤ 200000",
-  sample_input: "5\n2 -2 1 -1 3",
-  sample_output: "2",
-  sample_explanation: "The prefix sums are 2, 0, 1, 0, and 3. Two of them equal zero.",
-  intended_algorithm: "Keep a running sum and increment the count whenever it equals zero. O(n) time and O(1) extra space.",
-  reference_solution: "import sys\n\nvalues = iter(map(int, sys.stdin.buffer.read().split()))\nn = next(values)\ntotal = count = 0\nfor _ in range(n):\n    total += next(values)\n    count += total == 0\nprint(count)",
-  editorial: "Maintain the current prefix sum while scanning from left to right. Count each prefix with sum zero.",
-  test_coverage: "",
-};
-
-const mockReport = {
-  overall_score: 75,
-  scores: { clarity: 80, constraints: 65, samples: 100, editorial: 70, edge_cases: 60, test_coverage: null },
-  difficulty: {
-    label: "Easy",
-    rating_min: 800,
-    rating_max: 1000,
-    reasoning: ["A single pass and a running total are enough to solve the example problem."],
-    confidence: "low",
-  },
-  issues: [
-    {
-      severity: "high", category: "Constraints", title: "Element values have no stated bounds",
-      evidence: mockSample.constraints,
-      recommendation: "Specify the allowed range for each element so contestants can choose a safe integer type.",
-    },
-    {
-      severity: "medium", category: "Editorial", title: "Editorial omits the complexity analysis",
-      evidence: mockSample.editorial,
-      recommendation: "State the O(n) time bound and O(1) extra space used by the scan.",
-    },
-    {
-      severity: "low", category: "Samples", title: "Add a sample with no balanced prefix",
-      evidence: "The only sample has two prefixes with a zero sum.",
-      recommendation: "Include an all-positive array with expected output 0.",
-    },
-  ],
-  checks: [
-    { name: "Sample fields present", status: "pass", detail: "The fixture includes both sample input and sample output." },
-    { name: "Element bounds documented", status: "fail", detail: "The fixture only states the bounds for n." },
-    { name: "Reference solution correctness", status: "unverified", detail: "The submitted solution was not executed." },
-  ],
-  limitations: ["This is a fixed development fixture. No audit was performed."],
-};
-
 const byId = (id) => document.getElementById(id);
 const form = byId("problem-form");
 const statementField = form.elements.namedItem("statement");
@@ -79,6 +27,7 @@ const exportButton = byId("export-report");
 
 let samples = [];
 let report = null;
+let previous = null;
 let auditedTitle = "";
 let reportIsStale = false;
 let pending = false;
@@ -148,7 +97,7 @@ loadButton.addEventListener("click", async () => {
   setPending("sample");
   setStatus("form-status", "Loading sample problems…");
   try {
-    const data = mockMode ? [mockSample] : await requestJson("/api/samples");
+    const data = await requestJson("/api/samples");
     if (!Array.isArray(data)) throw new Error("The server did not return a sample list.");
     // Skip unusable entries without overwriting any values currently in the form.
     const availableSamples = data.filter((sample) => typeof sample?.statement === "string" && sample.statement.trim());
@@ -165,7 +114,7 @@ loadButton.addEventListener("click", async () => {
     examplePicker.value = "0";
     byId("example-picker").hidden = false;
     setSample(samples[0]);
-    setStatus("form-status", `${mockMode ? "Mock example" : "Example"} loaded.`);
+    setStatus("form-status", `Example loaded.`);
   } catch (error) {
     setStatus("form-status", `Could not load examples. ${error.message}`, "error");
   } finally {
@@ -177,10 +126,11 @@ examplePicker.addEventListener("change", () => {
   const sample = samples[Number(examplePicker.value)];
   if (!sample) return;
   setSample(sample);
-  setStatus("form-status", `${mockMode ? "Mock example" : "Example"} loaded.`);
+  setStatus("form-status", `Example loaded.`);
 });
 
 byId("clear-inputs").addEventListener("click", () => {
+  previous = null;
   form.reset();
   form.querySelectorAll(".optional-group").forEach((group) => { group.open = false; });
   byId("example-picker").hidden = true;
@@ -217,19 +167,20 @@ form.addEventListener("submit", async (event) => {
   setStatus("form-status", "Running audit…");
   setStatus("report-status", "");
   try {
-    const result = mockMode ? mockReport : await requestJson("/api/audit", {
+    const result = await requestJson("/api/audit", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify(input),
     });
     if (!isAuditReport(result)) throw new Error("The server returned an invalid audit report.");
 
+    if (report) previous = {score: report.overall_score, title: auditedTitle};
     report = result;
     auditedTitle = input.title;
     reportIsStale = false;
     severityFilter.value = "all";
     renderReport();
-    setStatus("form-status", mockMode ? "Mock report loaded. No audit was performed." : "Audit report ready.");
+    setStatus("form-status", "Audit report ready.");
     if (window.matchMedia("(max-width: 760px)").matches) {
       byId("audit-dashboard").scrollIntoView({ block: "start" });
       byId("dashboard-heading").focus({ preventScroll: true });
@@ -257,6 +208,7 @@ function isScore(value) {
 
 function updateReportState(auditing = false) {
   const state = byId("report-state");
+  copyButton.disabled = exportButton.disabled = auditing || !report || reportIsStale;
   if (auditing) {
     state.dataset.state = "running";
     state.textContent = "Running audit";
@@ -265,14 +217,15 @@ function updateReportState(auditing = false) {
     state.textContent = "Awaiting audit";
   } else if (reportIsStale) {
     state.dataset.state = "stale";
-    state.textContent = mockMode ? "Previous mock report" : "Previous inputs";
+    state.textContent = "Previous inputs";
   } else {
-    state.dataset.state = mockMode ? "mock" : "ready";
-    state.textContent = mockMode ? "Mock report" : "Report ready";
+    state.dataset.state = "ready";
+    state.textContent = "Report ready";
   }
 }
 
 function resetReport() {
+  if (report && pending === false && !byId("example-picker").hidden) previous = {score: report.overall_score, title: auditedTitle};
   report = null;
   auditedTitle = "";
   reportIsStale = false;
@@ -295,6 +248,12 @@ function renderScores() {
     ? `${assessedCount} of ${Object.keys(categories).length} categories assessed`
     : "Run an audit to see how the problem scores.";
 
+  const comparison = byId("comparison");
+  comparison.textContent = "";
+  if (assessed && isScore(previous?.score)) {
+    const delta = overall - previous.score;
+    comparison.textContent = `Previous audit: ${previous.title || "Untitled"} (${previous.score}/100). Change: ${delta > 0 ? "+" : ""}${delta} points.`;
+  }
   const rows = Object.entries(categories).map(([key, label]) => {
     const score = report?.scores[key];
     const track = element("span", "score-track");
@@ -421,8 +380,7 @@ function renderReport() {
   byId("limitations").replaceChildren(...limitations);
   byId("limitations-section").hidden = !limitations.length;
   severityFilter.disabled = !report?.issues.length;
-  copyButton.disabled = !report;
-  exportButton.disabled = !report;
+
 }
 
 function copyWithSelection(text) {
@@ -451,7 +409,7 @@ copyButton.addEventListener("click", async () => {
     } catch {
       copyWithSelection(text);
     }
-    setStatus("report-status", `${mockMode ? "Mock report" : "Report"} copied as JSON.`);
+    setStatus("report-status", `Report copied as JSON.`);
   } catch {
     setStatus("report-status", "The browser blocked clipboard access. Use Export JSON to save the report.", "error");
   }
@@ -464,7 +422,7 @@ exportButton.addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob([`${JSON.stringify(report, null, 2)}\n`], { type: "application/json" }));
   const link = element("a");
   link.href = url;
-  link.download = `${name}-${mockMode ? "mock-" : ""}audit.json`;
+  link.download = `${name}-audit.json`;
   document.body.append(link);
   link.click();
   link.remove();
@@ -473,5 +431,5 @@ exportButton.addEventListener("click", () => {
 });
 
 severityFilter.addEventListener("change", renderIssues);
-byId("mock-notice").hidden = !mockMode;
+
 renderReport();

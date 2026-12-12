@@ -18,6 +18,7 @@ def intervals(text):
     """Parse standalone inequalities, avoiding partial matches inside formulas."""
     for part in re.split(r"[,;\n]", text.replace("≤", "<=").replace("≥", ">=")):
         part = " ".join(part.split()).rstrip(".")
+        part = re.sub(r" for every 1 <= i <= n$", "", part)
         match = CHAIN.fullmatch(part)
         if match:
             a, left, var, right, b = match.groups()
@@ -35,6 +36,74 @@ def intervals(text):
                 yield var, None, number(val) - (op == "<"), part
             else:
                 yield var, number(val) + (op == ">"), None, part
+
+
+
+def partition_result(statement, fmt, out, raw, answer):
+    """Recognize only the documented partition objectives and input layouts."""
+    task, layout, output = (" ".join(x.lower().split()) for x in (statement, fmt, out))
+    first = task.endswith("if multiple cuts attain the same minimum, choose the smallest cut index.")
+    prefix = ("a row of lantern controllers reports a signed load adjustment for each position. "
+              "place a cut between two neighboring controllers to split the row into two nonempty parts. "
+              "minimize the absolute difference between the sums of the two parts.")
+    split = task in (prefix, prefix + " if multiple cuts attain the same minimum, choose the smallest cut index.")
+    relay = task == ("a relay must process n queued telemetry batches in their original order. "
+                     "split the queue into at most k nonempty contiguous blocks. each block is assigned to one relay window, "
+                     "and its processing time is the sum of the durations of its batches. find the smallest possible value "
+                     "of the maximum block processing time.")
+    if split:
+        if not re.fullmatch(r"the first line contains (?:an integer )?n, the length of the array\. the second line contains n signed integers a_1, \.\.\., a_n in their original order\.", layout):
+            return None
+        if output not in ("print the cut index (the number of controllers in the left part), then the minimum absolute difference.",
+                          "print two integers c and d. here c is the number of controllers in the left part and d is the minimum absolute difference. if there is a tie, print the smallest such c."):
+            return None
+        first = first or "smallest" in output
+    elif not (relay and layout == "the first line contains n and k. the second line contains the array of batch durations a_1, ..., a_n."
+              and output == "print one integer: the minimum possible maximum block processing time."):
+        return None
+    if not raw or not answer or len(raw.splitlines()) != 2:
+        return None
+    head, row = [line.split() for line in raw.splitlines()]
+    result = answer.split()
+    if any(len(t) > 64 for t in head + row + result):
+        return None
+    if (len(head) != (1 if split else 2) or len(result) != (2 if split else 1)
+            or not all(map(INTEGER.fullmatch, head + row + result)) or int(head[0]) != len(row)):
+        return False, "Sample token counts or integer formats disagree with the declared layout."
+    a = list(map(int, row))
+    if split:
+        if len(a) < 2:
+            return False, "Two nonempty parts require at least two entries."
+        c, d = map(int, result)
+        total, running = sum(a), 0
+        best = None
+        for i, value in enumerate(a[:-1], 1):
+            running += value
+            candidate = (abs(total - 2 * running), i)
+            if best is None or candidate < best:
+                best = candidate
+        diff, index = best
+        ok = (0 < c < len(a) and abs(total - 2 * sum(a[:c])) == d == diff
+              and (not first or c == index))
+        return ok, f"Earliest optimal cut {index}, minimum difference {diff}. Submitted {c} {d}."
+    k = int(head[1])
+    if not 1 <= k <= len(a) or min(a) < 0:
+        return None
+    # Greedy longest blocks minimize the block count for a fixed nonnegative cap.
+    low, high = max(a), sum(a)
+    while low < high:
+        cap = (low + high) // 2
+        blocks, load = 1, 0
+        for value in a:
+            if load + value > cap:
+                blocks += 1
+                load = 0
+            load += value
+        if blocks <= k:
+            high = cap
+        else:
+            low = cap + 1
+    return int(answer) == low, f"Minimum maximum block sum for at most {k} blocks is {low}. Submitted {answer}."
 
 
 def audit_problem(data: dict) -> dict:
@@ -87,6 +156,7 @@ def audit_problem(data: dict) -> dict:
         "Correct the endpoints so at least one integer is allowed.", "high")
     names = set(re.findall(r"\b[a-zA-Z]\w*\b", statement + " " + fmt))
     variables = {re.split(r"[_\[]", v)[0] for v, *_ in ranges}
+    names.update(name.split("_")[0] for name in list(names) if "_" in name)
     missing = sorted(variables - names)
     check("clarity", "Possible undefined variables", not missing if variables else None,
           "Only in constraints: " + ", ".join(missing[:6]) if missing else
@@ -142,10 +212,12 @@ def audit_problem(data: dict) -> dict:
     if task and valid and single and scalar and n > 0:
         values = list(map(int, tokens[1:]))
         expected = (sum if task[1] == "sum" else max)(values)
-    check("samples", "Computed sample result", int(answer) == expected if expected is not None else None,
-          f"Computed {task[1]} = {expected}, sample gives {answer}." if task and expected is not None
-          else "Task, input or output outside supported two-line array patterns.",
-          "Recalculate the sample and correct the output.", "high")
+    computed = partition_result(statement, fmt, out, raw, answer)
+    if task and expected is not None:
+        computed = int(answer) == expected, f"Computed {task[1]} = {expected}, sample gives {answer}."
+    ok, detail = computed or (None, "Task or format outside supported array and partition patterns.")
+    check("samples", "Computed sample result", ok, detail,
+          "Recalculate the sample and correct the input or output.", "high")
     claim = re.fullmatch(r"(?:the )?(?:answer|output|result) (?:is |equals )?([+-]?[0-9]{1,64})[.]?",
                          get("sample_explanation"), re.I)
     check("samples", "Explanation agreement", int(claim[1]) == int(answer) if claim and scalar else None,

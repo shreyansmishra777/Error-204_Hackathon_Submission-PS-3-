@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f4f6f8">
   <title>ProblemLens | Problem audit workspace</title>
-  <link rel="stylesheet" href="../static/style.css">
-  <script src="../static/script.js" defer></script>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/script.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#workspace">Skip to workspace</a>
@@ -29,10 +29,7 @@
       <a class="dashboard-link" href="#audit-dashboard">Go to audit dashboard <span aria-hidden="true">↓</span></a>
     </div>
 
-    <aside id="mock-notice" class="mock-notice" hidden>
-      <strong>Development mock mode</strong>
-      <span>Examples and reports use fixed test data. Reports do not assess your inputs.</span>
-    </aside>
+
     <noscript><p class="notice" data-kind="error">Enable JavaScript to load examples and run audits.</p></noscript>
 
     <div class="workspace-grid">
@@ -110,7 +107,7 @@
                 <div class="field">
                   <label for="reference_solution">Reference solution</label>
                   <textarea id="reference_solution" name="reference_solution" class="mono" rows="5" aria-describedby="solution-note" placeholder="Paste the reference code" spellcheck="false"></textarea>
-                  <p class="field-help" id="solution-note">Submitted code is never executed.</p>
+                  <p class="field-help" id="solution-note">Reference code is neither analyzed nor executed. Leave private code out of submissions.</p>
                 </div>
                 <div class="field">
                   <label for="editorial">Editorial</label>
@@ -154,6 +151,7 @@
             </div>
             <div class="category-section">
               <h3>Category scores</h3>
+              <p id="comparison" class="muted" role="status"></p>
               <dl id="category-scores" class="score-list"></dl>
             </div>
             <div class="difficulty-section">
