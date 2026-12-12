@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f8">
+  <title>ProblemLens | Problem audit workspace</title>
+  <link rel="stylesheet" href="../static/style.css">
+  <script src="../static/script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">Skip to workspace</a>
+  <header class="site-header">
+    <div class="shell masthead">
+      <div class="identity">
+        <span class="brand-icon" aria-hidden="true"></span>
+        <span>Problem<span class="brand-accent">Lens</span></span>
+      </div>
+      <span class="event">HOLOCRON 2026 <span class="event-divider"></span> PS 3</span>
+    </div>
+  </header>
+
+  <main class="shell" id="workspace">
+    <div class="intro">
+      <div>
+        <h1>Problem audit workspace</h1>
+        <p>Catch mistakes before contestants do.</p>
+      </div>
+      <a class="dashboard-link" href="#audit-dashboard">Go to audit dashboard <span aria-hidden="true">↓</span></a>
+    </div>
+
+    <aside id="mock-notice" class="mock-notice" hidden>
+      <strong>Development mock mode</strong>
+      <span>Examples and reports use fixed test data. Reports do not assess your inputs.</span>
+    </aside>
+    <noscript><p class="notice" data-kind="error">Enable JavaScript to load examples and run audits.</p></noscript>
+
+    <div class="workspace-grid">
+      <section class="panel workspace-panel" aria-labelledby="workspace-heading">
+        <div class="panel-heading">
+          <div>
+            <h2 id="workspace-heading">Problem Workspace</h2>
+            <p>Paste your problem statement or load an example. Everything else is optional.</p>
+          </div>
+          <button class="button secondary" id="load-example" type="button">Load example</button>
+        </div>
+
+        <div class="example-picker" id="example-picker" hidden>
+          <label for="example">Sample problem</label>
+          <select id="example"></select>
+        </div>
+
+        <form id="problem-form" novalidate>
+          <fieldset id="problem-fields" aria-label="Problem inputs">
+            <div class="form-group">
+              <div class="field">
+                <label for="statement">Problem statement <span class="required">Required</span></label>
+                <textarea id="statement" name="statement" rows="6" required aria-describedby="statement-hint statement-error" placeholder="Given a list of integers, count how many prefixes add up to zero."></textarea>
+                <p id="statement-hint" class="field-help">Describe what contestants are given and what they need to figure out.</p>
+                <p id="statement-error" class="field-error" hidden>Enter a problem statement to run an audit.</p>
+              </div>
+            </div>
+
+            <details class="optional-group">
+              <summary>Problem details and examples</summary>
+              <div class="form-group">
+                <div class="field">
+                  <label for="title">Title</label>
+                  <input id="title" name="title" type="text" placeholder="e.g. Balanced Prefixes">
+                </div>
+                <div class="field-pair">
+                  <div class="field">
+                    <label for="input_format">Input format</label>
+                    <textarea id="input_format" name="input_format" rows="3" placeholder="e.g. The first line contains n. The second line contains n integers."></textarea>
+                  </div>
+                  <div class="field">
+                    <label for="output_format">Output format</label>
+                    <textarea id="output_format" name="output_format" rows="3" placeholder="e.g. Print one integer, the number of prefixes with a sum of zero."></textarea>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="constraints">Constraints</label>
+                  <textarea id="constraints" name="constraints" class="mono" rows="2" placeholder="e.g. 1 ≤ n ≤ 2 × 10⁵" spellcheck="false"></textarea>
+                  <p class="field-help">List the limits that apply to every input, including the allowed sizes and values.</p>
+                </div>
+                <div class="field-pair">
+                  <div class="field">
+                    <label for="sample_input">Sample input</label>
+                    <textarea id="sample_input" name="sample_input" class="mono" rows="4" placeholder="Paste the exact input for one example." spellcheck="false"></textarea>
+                  </div>
+                  <div class="field">
+                    <label for="sample_output">Sample output</label>
+                    <textarea id="sample_output" name="sample_output" class="mono" rows="4" placeholder="Paste the exact output for that input." spellcheck="false"></textarea>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="sample_explanation">Sample explanation</label>
+                  <textarea id="sample_explanation" name="sample_explanation" rows="3" placeholder="Explain how the sample output follows from the input."></textarea>
+                </div>
+              </div>
+            </details>
+
+            <details class="optional-group">
+              <summary>Solution, editorial, and test coverage</summary>
+              <div class="form-group">
+                <div class="field">
+                  <label for="intended_algorithm">Intended algorithm</label>
+                  <textarea id="intended_algorithm" name="intended_algorithm" rows="3" placeholder="Summarize the approach you expect contestants to use."></textarea>
+                </div>
+                <div class="field">
+                  <label for="reference_solution">Reference solution</label>
+                  <textarea id="reference_solution" name="reference_solution" class="mono" rows="5" aria-describedby="solution-note" placeholder="Paste the reference code" spellcheck="false"></textarea>
+                  <p class="field-help" id="solution-note">Submitted code is never executed.</p>
+                </div>
+                <div class="field">
+                  <label for="editorial">Editorial</label>
+                  <textarea id="editorial" name="editorial" rows="4" placeholder="Explain the approach, why it works, and its complexity."></textarea>
+                </div>
+                <div class="field">
+                  <label for="test_coverage">Test coverage</label>
+                  <textarea id="test_coverage" name="test_coverage" rows="3" placeholder="List cases your judge tests cover, such as the smallest and largest inputs."></textarea>
+                </div>
+              </div>
+            </details>
+          </fieldset>
+
+          <div class="form-actions">
+            <div>
+              <button class="button primary" id="run-audit" type="submit"><span id="run-label">Run Audit</span> <span aria-hidden="true">→</span></button>
+              <button class="button secondary" id="clear-inputs" type="button">Clear inputs</button>
+            </div>
+            <p id="form-status" class="notice" role="status" aria-atomic="true"></p>
+          </div>
+        </form>
+      </section>
+
+      <div class="report-column">
+        <section class="panel" id="audit-dashboard" aria-labelledby="dashboard-heading">
+          <div class="panel-heading">
+            <div>
+              <h2 id="dashboard-heading" tabindex="-1">Audit Dashboard</h2>
+              <p>Quality scores and estimated difficulty.</p>
+            </div>
+            <span class="report-state" id="report-state">Awaiting audit</span>
+          </div>
+
+          <div class="dashboard-content" id="dashboard-content" aria-busy="false">
+            <div class="score-hero">
+              <div>
+                <h3>Overall quality</h3>
+                <p id="score-summary">Run an audit to see how the problem scores.</p>
+              </div>
+              <div class="score-total" id="overall-score" aria-label="No score yet">—</div>
+            </div>
+            <div class="category-section">
+              <h3>Category scores</h3>
+              <dl id="category-scores" class="score-list"></dl>
+            </div>
+            <div class="difficulty-section">
+              <h3>Estimated difficulty</h3>
+              <div id="difficulty-content" class="difficulty-content">
+                <p class="muted">Available after an audit.</p>
+              </div>
+              <p class="field-help">Ratings are estimates on the Codeforces scale.</p>
+            </div>
+          </div>
+
+          <div class="report-actions">
+            <div>
+              <button class="button secondary" id="copy-report" type="button" disabled>Copy report</button>
+              <button class="button secondary" id="export-report" type="button" disabled>Export JSON <span aria-hidden="true">↓</span></button>
+            </div>
+            <p class="notice" id="report-status" role="status" aria-atomic="true"></p>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="findings-heading">
+          <div class="panel-heading">
+            <div>
+              <h2 id="findings-heading">Findings and Evidence</h2>
+              <p id="findings-summary">No audit has been run.</p>
+            </div>
+            <div class="filter">
+              <label for="severity-filter">Severity</label>
+              <select id="severity-filter" disabled>
+                <option value="all">All severities</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </div>
+          </div>
+          <div class="findings-content">
+            <div id="issues" class="issues" aria-live="polite">
+              <p class="empty-message">Run an audit to review findings and supporting evidence.</p>
+            </div>
+            <div class="report-detail">
+              <h3>Individual checks</h3>
+              <div id="checks"><p class="muted">Check results will appear here.</p></div>
+            </div>
+            <div class="report-detail" id="limitations-section" hidden>
+              <h3>Limitations</h3>
+              <ul class="detail-list" id="limitations"></ul>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="shell site-footer">For problem setters reviewing tasks before publication.</footer>
+</body>
+</html>
